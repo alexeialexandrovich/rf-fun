@@ -15,7 +15,7 @@
 
 import { gearStatus, handInZone, missingGear } from "./gear.js";
 import { themeFromUrl } from "./themes.js";
-import { readMailCode, validEmail, canShare, sendMail } from "./mail.js";
+import { savedPassword, savePassword, checkPassword, validEmail, canShare, sendMail } from "./mail.js";
 import { composeStrip, composeCard, loadFonts } from "./strip.js";
 import { C, header, gearRow, centerText, hotspot, bigNumber, restartButton, resultScreen, fill } from "./screen.js";
 
@@ -34,6 +34,7 @@ const ui = {
   intro: $("[data-intro]"), start: $("[data-start]"), progress: $("[data-progress]"),
   progressFill: $("[data-progress-fill]"), progressText: $("[data-progress-text]"), error: $("[data-error]"),
   result: $("[data-result]"), downloads: $("[data-downloads]"), again: $("[data-again]"),
+  gate: $("[data-gate]"), gateForm: $("[data-gate-form]"), gatePw: $("[data-gate-pw]"), gateGo: $("[data-gate-go]"), gateNote: $("[data-gate-note]"),
   email: $("[data-email]"), mail: $("[data-mail]"), mailForm: $("[data-mail-form]"), mailTo: $("[data-mail-to]"),
   mailSend: $("[data-mail-send]"), mailCancel: $("[data-mail-cancel]"), mailNote: $("[data-mail-note]"),
 };
@@ -41,7 +42,7 @@ const g = ui.canvas.getContext("2d");
 const params = new URLSearchParams(location.search);
 const kiosk = params.has("kiosk");
 const theme = themeFromUrl();
-const mailCode = readMailCode();
+let password = theme.locked ? savedPassword() : "";
 
 const S = {
   state: "INTRO", since: 0,
@@ -294,7 +295,7 @@ async function finish() {
     a.textContent = label;
     return a;
   }));
-  ui.email.hidden = !mailCode && !canShare(S.files);
+  ui.email.hidden = !password && !canShare(S.files);
   S.strip = strip;
   goto("RESULT");
 }
@@ -302,7 +303,7 @@ async function finish() {
 // --------------------------------------------------------------- email
 
 async function email() {
-  if (mailCode) {
+  if (password) {
     ui.mailForm.hidden = false;
     S.mailTouched = now();
     ui.mail.showModal();
@@ -337,7 +338,7 @@ async function submitMail(e) {
   ui.mailNote.textContent = "";
   let error = "";
   try {
-    await sendMail({ code: mailCode, to, event: theme.name, files: S.files });
+    await sendMail({ password, to, event: theme.name, files: S.files });
   } catch (err) {
     console.error("mail:", err);
     error = err instanceof TypeError || err.name === "TimeoutError"
@@ -428,4 +429,39 @@ document.addEventListener("keydown", (e) => {
 
 document.title = theme.id === "roboflow" ? document.title : `${theme.name} Photo Booth`;
 requestAnimationFrame(frame);
-if (kiosk) start();
+
+// --------------------------------------------------------------- password
+
+function openBooth() {
+  ui.gate.hidden = true;
+  ui.intro.hidden = false;
+  if (kiosk) start();
+}
+
+ui.gateForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const pw = ui.gatePw.value.trim();
+  if (!pw) return;
+  ui.gateGo.disabled = true;
+  ui.gateNote.hidden = true;
+  try {
+    await checkPassword(pw);
+    password = pw;
+    savePassword(pw);
+    openBooth();
+  } catch (err) {
+    ui.gateNote.textContent = err instanceof TypeError || err.name === "TimeoutError"
+      ? "Couldn't check the password. Is this device online?" : err.message;
+    ui.gateNote.hidden = false;
+    ui.gatePw.select();
+  } finally {
+    ui.gateGo.disabled = false;
+  }
+});
+
+if (theme.locked && !password) {
+  ui.gate.hidden = false;
+  ui.gatePw.focus();
+} else {
+  openBooth();
+}

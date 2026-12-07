@@ -68,7 +68,7 @@ body:not(.live) .stage canvas { visibility: hidden; }
 .mail { color: var(--paper); margin: auto; }
 .mail:not([open]) { display: none; }
 .mail::backdrop { background: rgba(0, 0, 0, .6); }
-.mail input {
+.field {
   width: 100%; height: 52px; padding: 0 16px; border: 2px solid var(--line-2); border-radius: var(--r);
   background: var(--ink-deep); color: var(--paper); font: 400 20px/1 var(--sans);
 }

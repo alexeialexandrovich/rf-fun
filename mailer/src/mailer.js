@@ -1,4 +1,4 @@
-// Sends one booth guest their photos over SMTP. See ../README.md.
+// Checks the booth password (/check) and, with it, sends one booth guest their photos over SMTP (/send). See ../README.md.
 // Kept free of Cloudflare imports so tests can pass in their own connect().
 
 const MAX_FILES = 4;
@@ -21,16 +21,20 @@ export async function handle(req, env, connect) {
   const origin = req.headers.get("Origin");
   const allowed = env.ALLOWED_ORIGINS.split(",").includes(origin) ? origin : null;
   if (!allowed) return json(403, { error: "not allowed from this site" });
+  const path = new URL(req.url).pathname;
+  if (path !== "/check" && path !== "/send") return json(404, { error: "not found" }, allowed);
   if (req.method !== "POST") return json(405, { error: "POST only" }, allowed);
-  if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get("CF-Connecting-IP") || "?" })).success) {
-    return json(429, { error: "Too many emails at once. Wait a minute and try again." }, allowed);
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: `${path} ${req.headers.get("CF-Connecting-IP")}` })).success) {
+    return json(429, { error: "Too many tries at once. Wait a minute and try again." }, allowed);
   }
   if (Number(req.headers.get("Content-Length") || 0) > MAX_CHARS * 1.1) return json(413, { error: "photos are too large" }, allowed);
   let form;
   try { form = await req.formData(); } catch { return json(400, { error: "bad request" }, allowed); }
-  if (!env.BOOTH_CODE || !(await sameSecret(String(form.get("code") ?? ""), env.BOOTH_CODE))) {
-    return json(401, { error: "This booth isn't set up for email. Please see staff." }, allowed);
+  const plain = (s) => String(s ?? "").trim().toLowerCase(); // phones like to capitalise
+  if (!env.BOOTH_PASSWORD || !(await sameSecret(plain(form.get("password")), plain(env.BOOTH_PASSWORD)))) {
+    return json(401, { error: "That password isn't right." }, allowed);
   }
+  if (path === "/check") return json(200, { ok: true }, allowed);
   const to = String(form.get("to") ?? "").trim();
   if (!validEmail(to)) return json(400, { error: "That email address doesn't look right." }, allowed);
   const names = form.getAll("name"), datas = form.getAll("data");

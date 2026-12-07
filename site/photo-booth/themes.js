@@ -15,6 +15,8 @@
 //   mark         "vis" draws the VIS circle mark; null leaves it out
 //   accent       colour of the giant letters
 //   filePrefix   start of the downloaded file names
+//   locked       true asks for the booth password first, and lets guests email
+//                their photos (mail.js)
 //
 // layout: "cobrand" swaps the VIS badge look for a "roboflow x partner" strip with
 // a colour footer. It uses header, poweredBy, boothLabel, place, site and filePrefix
@@ -41,6 +43,7 @@ export const THEMES = {
     filePrefix: "VIS-2026",
   },
   "neurips-2026": {
+    locked: true,
     layout: "cobrand",
     name: "Roboflow x NeurIPS 2026",
     header: "ROBOFLOW x NEURIPS PHOTO BOOTH",

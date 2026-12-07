@@ -1,10 +1,16 @@
 # Booth mailer
 
-Emails photo booth guests their photos: a Cloudflare Worker that sends through a
-Gmail / Google Workspace account. It keeps nothing: no photos, no addresses.
+Emails photo booth guests their photos, always from the same address: a Cloudflare
+Worker that sends through one Gmail / Google Workspace account. It keeps nothing: no
+photos, no addresses.
 
-Run `./deploy.sh` once. It prints a private `#mail=<code>` link; open it on each
-booth computer and that browser can send. Other visitors get their device's share
-sheet instead, so the public site can't be used to send mail from our account.
-Re-running makes a new code and turns the old one off. `#mail=off` forgets the
-code on a computer. Gmail allows about 500 emails a day (Workspace 2,000).
+**At an event**, staff open the booth link on any device and type the booth password.
+That device remembers it. Nothing to install or run.
+
+**New event:** add a theme with `locked: true` in `site/photo-booth/themes.js`. The
+password and sending address carry over.
+
+**Setup, once:** `./deploy.sh`. To change just the password:
+`npx wrangler secret put BOOTH_PASSWORD` in this folder. Anyone with the password can
+send mail from the account, so change it after each event. Gmail allows about 500
+emails a day (Workspace 2,000); the server allows 10 a minute per network.

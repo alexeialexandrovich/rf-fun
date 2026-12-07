@@ -55,7 +55,18 @@
     <video data-video playsinline muted></video>
     <canvas data-canvas aria-label="Photo booth camera view"></canvas>
 
-    <section class="panel intro" data-intro aria-labelledby="intro-title">
+    <!-- booth.js shows one of these two -->
+    <section class="panel intro" data-gate hidden aria-labelledby="gate-title">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Roboflow staff</p>
+      <h1 id="gate-title">Photo booth password</h1>
+      <form data-gate-form>
+        <input class="field" type="password" data-gate-pw aria-label="Password" placeholder="Password" autocomplete="current-password" autocapitalize="off" spellcheck="false">
+        <button class="btn btn-primary" type="submit" data-gate-go>Open the booth<span aria-hidden="true">→</span></button>
+      </form>
+      <p class="error" data-gate-note role="alert" hidden></p>
+    </section>
+
+    <section class="panel intro" data-intro hidden aria-labelledby="intro-title">
       <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Roboflow · PPE detection</p>
       <h1 id="intro-title">Safety Photo Booth</h1>
       <ol class="steps">
@@ -93,7 +104,7 @@
     <dialog class="panel mail" data-mail aria-labelledby="mail-title">
       <h2 id="mail-title">Email your photos</h2>
       <form data-mail-form novalidate>
-        <input type="email" data-mail-to aria-label="Your email address" placeholder="you@example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input class="field" type="email" data-mail-to aria-label="Your email address" placeholder="you@example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
         <div class="mail-row">
           <button class="rf-btn rf-btn-main" type="submit" data-mail-send>Send</button>
           <button class="rf-btn" type="button" data-mail-cancel>Cancel</button>

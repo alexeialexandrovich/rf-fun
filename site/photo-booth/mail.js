@@ -1,28 +1,31 @@
-// Emailing a guest their photos. Two routes:
-//   1. The mail server (mailer/), on booth computers only: staff open the booth
-//      once with #mail=<code> and that browser remembers it. The guest types an
-//      address and the photos are sent for them.
-//   2. Everywhere else, the device's own share sheet, with the photos attached.
-// The code keeps the public site from being an open door to our mail account.
-// The URL is fixed here, never read from a link, so a link can't redirect photos.
+// The event password, and emailing a guest their photos.
+//   Themes with `locked` ask for the password before the booth opens. The mail
+//   server (mailer/) checks it, so it is not in this public code; the browser
+//   remembers it. With it, guests type an address and the server emails them.
+//   Other themes use the device's own share sheet, with the photos attached.
+// The password is what stops strangers sending mail from our account: the server
+// wants it with every email, so getting past the screen alone isn't enough.
 
-export const MAIL_URL = "https://booth-mailer.alexei-alexandrovich.workers.dev/send";
-const KEY = "rf-booth-mail-code";
+const SERVER = "https://booth-mailer.alexei-alexandrovich.workers.dev";
+const KEY = "rf-booth-password";
 
-/** Remember a code passed as #mail=<code> (#mail=off forgets it) and drop it from the address bar. */
-export function readMailCode() {
-  const m = location.hash.match(/^#mail=([\w-]+)$/);
-  try {
-    if (m) {
-      if (m[1] === "off") localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, m[1]);
-    }
-    return localStorage.getItem(KEY) || "";
-  } catch {
-    return m && m[1] !== "off" ? m[1] : "";
-  } finally {
-    if (m) history.replaceState(null, "", location.pathname + location.search);
-  }
+export function savedPassword() {
+  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
+}
+
+export function savePassword(pw) {
+  try { pw ? localStorage.setItem(KEY, pw) : localStorage.removeItem(KEY); } catch { /* private mode: asks again next time */ }
+}
+
+const post = (path, body, s) => fetch(SERVER + path, { method: "POST", body, signal: AbortSignal.timeout(s * 1000) });
+const problem = async (res) => (await res.json().catch(() => null))?.error || `mail server error ${res.status}`;
+
+/** Resolves if the password is right, else throws with a message for the person. */
+export async function checkPassword(pw) {
+  const body = new FormData();
+  body.set("password", pw);
+  const res = await post("/check", body, 15);
+  if (!res.ok) throw new Error(await problem(res));
 }
 
 export const validEmail = (s) => /^[^\s@<>(),;:"\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s) && s.length <= 254;
@@ -42,15 +45,16 @@ async function base64Lines(file) {
   return url.slice(url.indexOf(",") + 1).match(/.{1,76}/g).join("\r\n");
 }
 
-export async function sendMail({ code, to, event, files }) {
+export async function sendMail({ password, to, event, files }) {
   const body = new FormData();
-  body.set("code", code);
+  body.set("password", password);
   body.set("to", to);
   body.set("event", event);
   for (const f of files) {
     body.append("name", f.name);
     body.append("data", await base64Lines(f));
   }
-  const res = await fetch(MAIL_URL, { method: "POST", body, signal: AbortSignal.timeout(45000) });
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error || `mail server error ${res.status}`);
+  const res = await post("/send", body, 45);
+  if (res.status === 401) savePassword(""); // it changed: ask on the next load
+  if (!res.ok) throw new Error(await problem(res));
 }

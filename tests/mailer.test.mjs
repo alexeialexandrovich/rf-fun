@@ -5,13 +5,13 @@ import { Readable, Writable } from "node:stream";
 import { handle, validEmail } from "../mailer/src/mailer.js";
 
 const ORIGIN = "https://fun.roboflow.com";
-const env = { ALLOWED_ORIGINS: ORIGIN, SMTP_HOST: "127.0.0.1", SMTP_PORT: "0", SMTP_USER: "booth@example.com", SMTP_PASSWORD: "abcd efgh", BOOTH_CODE: "s3cret" };
+const env = { ALLOWED_ORIGINS: ORIGIN, SMTP_HOST: "127.0.0.1", SMTP_PORT: "0", SMTP_USER: "booth@example.com", SMTP_PASSWORD: "abcd efgh", BOOTH_PASSWORD: "s3cret" };
 const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(500, 7)]);
 
-function req(over = {}, origin = ORIGIN) {
+function req(over = {}, origin = ORIGIN, path = "send") {
   const f = new FormData();
-  for (const [k, v] of Object.entries({ code: "s3cret", to: "guest@example.org", event: "NeurIPS\r\nBcc: x@y.z", name: "strip.jpg", data: jpeg.toString("base64").match(/.{1,76}/g).join("\r\n"), ...over })) f.set(k, v);
-  return new Request("https://mailer.test/send", { method: "POST", body: f, headers: { Origin: origin } });
+  for (const [k, v] of Object.entries({ password: "s3cret", to: "guest@example.org", event: "NeurIPS\r\nBcc: x@y.z", name: "strip.jpg", data: jpeg.toString("base64").match(/.{1,76}/g).join("\r\n"), ...over })) f.set(k, v);
+  return new Request(`https://mailer.test/${path}`, { method: "POST", body: f, headers: { Origin: origin } });
 }
 const connect = ({ hostname, port }) => {
   const s = net.connect(port, hostname);
@@ -62,10 +62,10 @@ test("sends the photos to the guest, and only the guest", async () => {
 test("refuses wrong codes, other sites, bad addresses and non-photos without connecting", async () => {
   const never = () => assert.fail("connected");
   for (const [r, status] of [
-    [req({ code: "nope" }), 401], [req({}, "https://evil.example"), 403], [req({ to: "not an email" }), 400],
+    [req({ password: "nope" }), 401], [req({}, "https://evil.example"), 403], [req({ to: "not an email" }), 400],
     [req({ to: "a@b.co\r\nRCPT TO:<x@y.z>" }), 400], [req({ data: "PGh0bWw+" }), 400],
   ]) assert.equal((await handle(r, env, never)).status, status);
-  assert.equal((await handle(req({ code: "" }), { ...env, BOOTH_CODE: "" }, never)).status, 401);
+  assert.equal((await handle(req({ password: "" }), { ...env, BOOTH_PASSWORD: "" }, never)).status, 401);
   const limited = { ...env, LIMIT: { limit: async () => ({ success: false }) } };
   assert.equal((await handle(req(), limited, never)).status, 429);
 });
@@ -79,4 +79,13 @@ test("a mail failure is reported, not swallowed", async () => {
 test("addresses", () => {
   for (const ok of ["a@b.co", "first.last+tag@sub.example.com.au"]) assert.ok(validEmail(ok), ok);
   for (const bad of ["", "a@b", "a b@c.co", "a@b.co,c@d.co", "<a@b.co>"]) assert.ok(!validEmail(bad), bad);
+});
+
+test("/check answers for the password and never sends", async () => {
+  const never = () => assert.fail("connected");
+  const check = async (password, path = "check") => (await handle(req({ password }, ORIGIN, path), env, never)).status;
+  assert.equal(await check("s3cret"), 200);
+  assert.equal(await check(" S3cret "), 200, "phones capitalise");
+  assert.equal(await check("wrong"), 401);
+  assert.equal(await check("s3cret", "other"), 404);
 });
