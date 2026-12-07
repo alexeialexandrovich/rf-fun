@@ -89,3 +89,17 @@ test("/check answers for the password and never sends", async () => {
   assert.equal(await check("wrong"), 401);
   assert.equal(await check("s3cret", "other"), 404);
 });
+
+test("/test signs in without sending, and names a bad setup", async () => {
+  const run = async (e, c = connect) => { const r = await handle(req({}, ORIGIN, "test"), e, c); return [r.status, await r.json()]; };
+  const ok = await server();
+  assert.equal((await run(ok.env))[0], 200);
+  assert.ok(!ok.log.some((l) => /^(MAIL|RCPT|DATA)/.test(l)));
+  ok.close();
+  const refused = await server("AUTH");
+  const [status, body] = await run(refused.env);
+  assert.equal(status, 502);
+  assert.match(body.error, /sign-in was refused \(550\)/);
+  refused.close();
+  assert.match((await run({ ...env, SMTP_USER: "booth" }, () => assert.fail("connected")))[1].error, /isn't a full email address/);
+});

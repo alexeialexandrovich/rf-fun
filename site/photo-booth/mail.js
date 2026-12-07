@@ -1,20 +1,21 @@
 // The event password, and emailing a guest their photos.
 //   Themes with `locked` ask for the password before the booth opens. The mail
-//   server (mailer/) checks it, so it is not in this public code; the browser
-//   remembers it. With it, guests type an address and the server emails them.
+//   server (mailer/) checks it, so it is not in this public code. It's asked
+//   for on every visit, and kept only until the tab closes. With it, guests type an address and the server emails them.
 //   Other themes use the device's own share sheet, with the photos attached.
 // The password is what stops strangers sending mail from our account: the server
 // wants it with every email, so getting past the screen alone isn't enough.
 
 const SERVER = "https://booth-mailer.alexei-alexandrovich.workers.dev";
 const KEY = "rf-booth-password";
+try { localStorage.removeItem(KEY); } catch { /* it used to be remembered here for good */ }
 
 export function savedPassword() {
-  try { return localStorage.getItem(KEY) || ""; } catch { return ""; }
+  try { return sessionStorage.getItem(KEY) || ""; } catch { return ""; }
 }
 
 export function savePassword(pw) {
-  try { pw ? localStorage.setItem(KEY, pw) : localStorage.removeItem(KEY); } catch { /* private mode: asks again next time */ }
+  try { pw ? sessionStorage.setItem(KEY, pw) : sessionStorage.removeItem(KEY); } catch { /* private mode: asks again on reload */ }
 }
 
 const post = (path, body, s) => fetch(SERVER + path, { method: "POST", body, signal: AbortSignal.timeout(s * 1000) });
@@ -55,6 +56,6 @@ export async function sendMail({ password, to, event, files }) {
     body.append("data", await base64Lines(f));
   }
   const res = await post("/send", body, 45);
-  if (res.status === 401) savePassword(""); // it changed: ask on the next load
+  if (res.status === 401) savePassword(""); // it changed: ask again on reload
   if (!res.ok) throw new Error(await problem(res));
 }

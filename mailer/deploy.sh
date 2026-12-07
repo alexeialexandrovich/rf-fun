@@ -8,7 +8,9 @@ cd "$(dirname "$0")"
 W="npx --yes wrangler@4.138.0"
 $W whoami 2>&1 | grep -q "logged in" || $W login
 $W deploy
-echo; echo "Address to send from (Gmail or Google Workspace):"; $W secret put SMTP_USER
+echo; echo "FULL email address to send from, like you@roboflow.com (Gmail or Google Workspace):"; $W secret put SMTP_USER
 echo; echo "Its App Password (https://myaccount.google.com/apppasswords):"; $W secret put SMTP_PASSWORD
 echo; echo "Booth password (what staff type to open the booth):"; $W secret put BOOTH_PASSWORD
-echo; echo "Done: https://alexeialexandrovich.github.io/rf-fun/photo-booth/?event=neurips-2026"
+echo; echo "Checking the sign-in. Type the booth password once more:"; stty -echo; read -r PW; stty echo; sleep 5
+printf %s "$PW" | curl -s -H "Origin: https://alexeialexandrovich.github.io" -F "password=<-" https://booth-mailer.alexei-alexandrovich.workers.dev/test
+echo; echo "ok:true means email works. Booth: https://alexeialexandrovich.github.io/rf-fun/photo-booth/?event=neurips-2026"
