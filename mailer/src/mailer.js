@@ -69,7 +69,7 @@ function reason(err) {
 export function message(env, to, event, files) {
   const b = `booth-${crypto.randomUUID()}`;
   return [
-    `From: Roboflow Photo Booth <${env.SMTP_USER.trim()}>`,
+    `From: Roboflow Photo Booth <${env.MAIL_FROM || env.SMTP_USER.trim()}>`,
     `To: <${to}>`,
     `Subject: Your ${event} photos`,
     `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,

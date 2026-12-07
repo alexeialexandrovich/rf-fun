@@ -54,8 +54,17 @@ test("sends the photos to the guest, and only the guest", async () => {
   assert.deepEqual(s.log.filter((l) => l.startsWith("RCPT")), ["RCPT TO:<guest@example.org>"]);
   assert.equal(Buffer.from(s.log.find((l) => l.startsWith("AUTH")).split(" ")[2], "base64").toString(), "\0booth@example.com\0abcdefgh");
   assert.doesNotMatch(s.body(), /^Bcc:/m, "header injection");
+  assert.match(s.body(), /^From: Roboflow Photo Booth <booth@example.com>\r$/m);
   const b64 = s.body().match(/filename="strip.jpg"\r\n\r\n([\s\S]+?)\r\n--/)[1];
   assert.deepEqual(Buffer.from(b64, "base64"), jpeg);
+  s.close();
+});
+
+test("MAIL_FROM is what the guest sees; the account still signs in as itself", async () => {
+  const s = await server();
+  assert.equal((await handle(req(), { ...s.env, MAIL_FROM: "events@example.com" }, connect)).status, 200);
+  assert.match(s.body(), /^From: Roboflow Photo Booth <events@example.com>\r$/m);
+  assert.match(Buffer.from(s.log.find((l) => l.startsWith("AUTH")).split(" ")[2], "base64").toString(), /booth@example.com/);
   s.close();
 });
 
