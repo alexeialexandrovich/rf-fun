@@ -61,7 +61,7 @@
       <ol class="steps">
         <li><b>01</b> Put on a hard hat and a high-vis vest.</li>
         <li><b>02</b> Hold a hand up in the corner box to start.</li>
-        <li><b>03</b> Strike three poses. Download your strip.</li>
+        <li><b>03</b> Strike three poses. Download or email your strip.</li>
       </ol>
       <fieldset class="opts">
         <legend>Gear check</legend>
@@ -80,14 +80,28 @@
         <div class="progress-bar"><i data-progress-fill></i></div>
         <p data-progress-text>Loading the model…</p>
       </div>
-      <p class="fine">The model runs on your device. Nothing you film is uploaded or saved anywhere but your own downloads.</p>
+      <p class="fine">The model runs on your device. Your photos stay on it unless you choose to share or email them.</p>
       <p class="error" data-error role="alert" hidden></p>
     </section>
 
     <div class="result-actions" data-result hidden>
       <div class="downloads" data-downloads></div>
+      <button class="rf-btn rf-btn-main" type="button" data-email hidden>Email photos</button>
       <button class="rf-btn" type="button" data-again>Go again</button>
     </div>
+
+    <dialog class="panel mail" data-mail aria-labelledby="mail-title">
+      <h2 id="mail-title">Email your photos</h2>
+      <form data-mail-form novalidate>
+        <input type="email" data-mail-to aria-label="Your email address" placeholder="you@example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="mail-row">
+          <button class="rf-btn rf-btn-main" type="submit" data-mail-send>Send</button>
+          <button class="rf-btn" type="button" data-mail-cancel>Cancel</button>
+        </div>
+        <p class="fine">We only use your address to send these photos. Neither is kept.</p>
+      </form>
+      <p class="mail-note" data-mail-note role="status"></p>
+    </dialog>
   </main>
 </body>
 </html>

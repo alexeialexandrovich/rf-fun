@@ -1,0 +1,13 @@
+// Cloudflare Worker that emails photo booth guests their photos. Deploy with ./deploy.sh.
+{
+	"name": "booth-mailer",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-09-01",
+	"vars": {
+		"ALLOWED_ORIGINS": "https://alexeialexandrovich.github.io,https://fun.roboflow.com",
+		"SMTP_HOST": "smtp.gmail.com",
+		"SMTP_PORT": "465"
+	},
+	"ratelimits": [{ "name": "LIMIT", "namespace_id": "4401", "simple": { "limit": 10, "period": 60 } }],
+	"observability": { "enabled": true }
+}

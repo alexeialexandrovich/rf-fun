@@ -22,14 +22,14 @@ export async function loadFonts() {
   await Promise.all(specs.map((s) => document.fonts.load(s).catch(() => {})));
 }
 
-let logoImg = null;
-async function logo() {
-  if (!logoImg) {
-    logoImg = new Image();
-    logoImg.src = new URL("../assets/roboflow-logo-black.svg", import.meta.url).href;
-    await logoImg.decode().catch(() => {});
+const logos = {};
+async function logo(file = "roboflow-logo-black.svg") {
+  if (!logos[file]) {
+    logos[file] = new Image();
+    logos[file].src = new URL(`../assets/${file}`, import.meta.url).href;
+    await logos[file].decode().catch(() => {});
   }
-  return logoImg;
+  return logos[file];
 }
 const LOGO_ASPECT = 22 / 120;
 
@@ -111,15 +111,15 @@ function letters(text, capH, color) {
 }
 
 /** Black label tab on the top-left corner of a thin black frame; returns the frame's top. */
-function tabAndFrame(g, x, y, x2, y2, label, size, line = 4) {
+function tabAndFrame(g, x, y, x2, y2, label, size, line = 4, color = INK) {
   g.font = `400 ${size}px ${FONTS.menlo}`;
   const padX = 22, tabH = Math.round(size * 1.9), track = size * 0.12;
   const w = g.measureText(label).width + track * (label.length - 1) + 2 * padX;
-  g.fillStyle = INK;
+  g.fillStyle = color;
   g.fillRect(x, y, w, tabH);
   tracked(g, label, x + padX, y + (tabH - size) / 2 - track, PAPER, track);
   const top = y + tabH;
-  g.fillStyle = INK;
+  g.fillStyle = color;
   g.fillRect(x, top, x2 - x, line);
   g.fillRect(x, y2 - line, x2 - x, line);
   g.fillRect(x, top, line, y2 - top);
@@ -147,9 +147,177 @@ async function titleStack(g, theme, x, y, size) {
 
 const stamp = (d) => `${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}.${d.getFullYear()}`;
 
+// ---------------------------------------------------------------- cobrand layout
+
+/** Day before a spelled-out month, so it can't be misread outside the US. */
+const longDate = (d) => `${d.getDate()} ${d.toLocaleString("en-GB", { month: "short" }).slice(0, 3)} ${d.getFullYear()}`.toUpperCase();
+
+const rgb = (c) => c.match(/\d+/g).slice(0, 3).map(Number);
+const mix = (a, b, t) => `rgb(${rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t)).join(",")})`;
+
+/** Largest size up to `size` at which `text` fits in maxW; leaves g.font set. */
+function fit(g, weight, family, text, maxW, size) {
+  g.font = `${weight} ${size}px ${family}`;
+  const w = g.measureText(text).width;
+  if (w > maxW) g.font = `${weight} ${Math.floor((size * maxW) / w)}px ${family}`;
+}
+
+/** The "roboflow x partner" lockup within maxW x maxH, top-left (or centred on) x. Returns its height. */
+async function lockup(g, theme, x, y, maxW, maxH, centred) {
+  const art = await logo("roboflow-logo.svg");
+  // laid out with the wordmark 1 unit tall, then scaled
+  const lw = 1 / LOGO_ASPECT, gap = 0.42, arm = theme.partner ? 0.34 : 0, em = 1.30;
+  g.font = `700 100px ${FONTS.avenir}`;
+  const pw = theme.partner ? (g.measureText(theme.partner).width / 100) * em : 0;
+  const total = lw + (theme.partner ? gap + arm + gap + pw : 0);
+  const k = Math.min(maxW / total, maxH / 1.12);
+  if (centred) x -= (total * k) / 2;
+  g.drawImage(art, x, y, lw * k, k);
+  if (theme.partner) {
+    const cx = x + (lw + gap) * k, cy = y + (1 - arm - 0.14) * k, a = arm * k;
+    g.strokeStyle = INK;
+    g.lineWidth = a * 0.15;
+    g.beginPath();
+    g.moveTo(cx, cy); g.lineTo(cx + a, cy + a);
+    g.moveTo(cx, cy + a); g.lineTo(cx + a, cy);
+    g.stroke();
+    g.font = `700 ${em * k}px ${FONTS.avenir}`;
+    g.fillStyle = INK;
+    g.textAlign = "left";
+    g.textBaseline = "alphabetic";
+    g.fillText(theme.partner, x + (lw + gap + arm + gap) * k, y + 0.98 * k);
+  }
+  return k;
+}
+
+// Opera House shells, back to front: [pedestal x, apex, foot x], 0-1, y = 1 on the podium.
+const SHELLS = [
+  [0.335, [0.275, 0.00], 0.625], [0.590, [0.700, 0.38], 0.455], [0.190, [0.130, 0.27], 0.455],
+  [0.075, [0.020, 0.55], 0.270], [0.810, [0.765, 0.40], 0.975], [0.725, [0.680, 0.66], 0.865],
+];
+const curve = (p0, p1, p2, n) => Array.from({ length: n + 1 }, (_, i) => {
+  const t = i / n;
+  return p0.map((a, k) => (1 - t) ** 2 * a + 2 * t * (1 - t) * p1[k] + t * t * p2[k]);
+});
+
+/** The Sydney Opera House as a keypoint graph: each shell's ribs fan out from one keypoint. */
+function sydney(g, x, y, w, h, color, accent) {
+  const pad = 0.045, podium = 0.90;
+  const at = ([px, py]) => [x + w * (pad + px * (1 - 2 * pad)), y + h * (pad + py * (podium - pad))];
+  const path = (pts) => { g.beginPath(); pts.forEach((p, i) => g[i ? "lineTo" : "moveTo"](...at(p))); };
+  const unit = Math.min(w, h * 2) / 900, line = Math.max(2, 4 * unit), node = Math.max(3, 8 * unit);
+  g.lineJoin = "round";
+  for (const [ped, a, foot] of SHELLS) {
+    const p = [ped, 1], f = [foot, 1];
+    const ridge = curve(a, [a[0] + (f[0] - a[0]) * 0.80, a[1] + 0.04], f, 24);
+    const mouth = curve(p, [p[0] + (f[0] - p[0]) * 0.10, 0.55 + a[1] * 0.45], a, 12);
+    path([...mouth, ...ridge]);
+    g.fillStyle = mix(color, accent, 0.20);
+    g.fill();
+    const ribs = [4, 8, 12, 16, 20].map((i) => ridge[i]);
+    g.strokeStyle = mix(color, accent, 0.62);
+    g.lineWidth = Math.max(2, line * 0.6);
+    for (const q of ribs) { path([p, q]); g.stroke(); }
+    path([...mouth, ...ridge, p]);
+    g.strokeStyle = accent;
+    g.lineWidth = line;
+    g.stroke();
+    g.fillStyle = PAPER;
+    for (const q of [a, ...ribs]) { g.beginPath(); g.arc(...at(q), node, 0, Math.PI * 2); g.fill(); }
+  }
+  g.fillStyle = accent;
+  g.fillRect(x + w * 0.01, y + h * podium, w * 0.98, line * 1.2);
+}
+
+/** Text with its letters' top edge at y; returns the letters' height. */
+function headline(g, text, x, y) {
+  g.textBaseline = "alphabetic";
+  g.textAlign = "left";
+  const m = g.measureText(text);
+  g.fillText(text, x, y + m.actualBoundingBoxAscent);
+  return m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+}
+
+async function cobrandStrip(shots, theme, date) {
+  const W = 1200, H = 3600, M = 70;
+  const c = canvas(W, H);
+  const g = c.getContext("2d");
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, W, H);
+
+  const lh = await lockup(g, theme, W / 2, 84, W - 2 * M, 130, true);
+  let y = 84 + lh + 48;
+  g.font = `400 44px ${FONTS.menlo}`;
+  if (theme.place) {
+    tracked(g, theme.place, M, y, INK, 5);
+    tracked(g, longDate(date), W - M, y, INK, 5, "right");
+  } else {
+    tracked(g, longDate(date), W / 2, y, INK, 5, "center");
+  }
+
+  const frameBot = 2500, inset = 32;
+  const top = tabAndFrame(g, M, y + 96, W - M, frameBot, theme.boothLabel, 40, 6, theme.color);
+  const pw = W - 2 * M - 2 * inset;
+  const ph = Math.min(Math.floor((pw * 2) / 3), Math.floor((frameBot - top - 6 - 4 * 28) / 3));
+  const gap = Math.floor((frameBot - top - 6 - 3 * ph) / 4);
+  shots.slice(0, 3).forEach((s, i) => photo(g, s, M + inset, top + 6 + gap + i * (ph + gap), pw, ph, 18));
+
+  const foot = 2580, head = theme.headline || theme.partner || theme.name;
+  g.fillStyle = theme.color;
+  g.fillRect(0, foot, W, H - foot);
+  fit(g, 800, FONTS.avenir, head, W - 2 * M, 290);
+  g.fillStyle = PAPER;
+  y = foot + 78 + headline(g, head, (W - g.measureText(head).width) / 2, foot + 78) + 52;
+  if (theme.dates) {
+    fit(g, 500, FONTS.helv, theme.dates, W - 2 * M, 52);
+    tracked(g, theme.dates, W / 2, y, theme.accent, 0, "center");
+    y += 92;
+  }
+  if (theme.motif === "sydney") sydney(g, 40, y, W - 80, H - 140 - y, theme.color, theme.accent);
+  g.font = `400 42px ${FONTS.menlo}`;
+  tracked(g, theme.site, W / 2, H - 110, PAPER, 6, "center");
+  return c;
+}
+
+async function cobrandCard(shot, index, theme, date) {
+  const W = 1200, H = 1500, M = 64;
+  const c = canvas(W, H);
+  const g = c.getContext("2d");
+  g.fillStyle = PAPER;
+  g.fillRect(0, 0, W, H);
+
+  const lh = await lockup(g, theme, M, 60, 640, 84, false);
+  g.font = `400 34px ${FONTS.menlo}`;
+  tracked(g, longDate(date), W - M, 60 + lh / 2 - 17, INK, 4, "right");
+
+  const frameBot = 1000;
+  const top = tabAndFrame(g, M, 180, W - M, frameBot, `${theme.boothLabel}  ${index}/3`, 32, 5, theme.color);
+  const pw = W - 2 * M - 48, ph = Math.min(Math.floor((pw * 2) / 3), frameBot - top - 48);
+  photo(g, shot, M + 24, top + Math.floor((frameBot - top - ph) / 2), pw, ph, 14);
+
+  const foot = 1060, head = theme.headline || theme.partner || theme.name;
+  g.fillStyle = theme.color;
+  g.fillRect(0, foot, W, H - foot);
+  if (theme.motif === "sydney") sydney(g, W - 640 - 24, foot + 60, 640, 330, theme.color, theme.accent);
+  fit(g, 800, FONTS.avenir, head, 460, 130);
+  g.fillStyle = PAPER;
+  let y = foot + 78 + headline(g, head, M, foot + 78) + 34;
+  for (const part of (theme.dates || "").split("|").map((p) => p.trim()).filter(Boolean)) {
+    fit(g, 500, FONTS.helv, part, 460, 36);
+    tracked(g, part, M, y, theme.accent);
+    y += 48;
+  }
+  g.font = `400 34px ${FONTS.menlo}`;
+  tracked(g, theme.site, M, H - 88, PAPER, 4);
+  return c;
+}
+
+// ---------------------------------------------------------------- outputs
+
 /** 2 x 6 in print strip from three photos (canvases). */
 export async function composeStrip(shots, theme, date = new Date()) {
   await loadFonts();
+  if (theme.layout === "cobrand") return cobrandStrip(shots, theme, date);
   const W = 1200, H = 3600, M = 70;
   const c = canvas(W, H);
   const g = c.getContext("2d");
@@ -181,6 +349,7 @@ export async function composeStrip(shots, theme, date = new Date()) {
 /** One photo as a 4 x 5 in share card. */
 export async function composeCard(shot, index, theme, date = new Date()) {
   await loadFonts();
+  if (theme.layout === "cobrand") return cobrandCard(shot, index, theme, date);
   const W = 1200, H = 1500, M = 64;
   const c = canvas(W, H);
   const g = c.getContext("2d");

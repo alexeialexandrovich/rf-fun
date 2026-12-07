@@ -3,16 +3,19 @@
 // Same screen, flow and outputs as photobooth.py, minus the conference-only
 // parts (badge scan, attendee list, email):
 //   GEAR -> READY (hand in the corner box) -> COUNTDOWN -> CAPTURE -> RESULT
+// Unlike the conference booth, a shoot that has started always finishes, even
+// if gear comes off.
 // and the same badge-style strip and photo cards (strip.js), with event text
 // from themes.js (?event=<id>). Everything runs on the device: frames and
-// photos never leave the browser; the guest downloads the strip.
+// photos never leave the browser unless the guest emails them (mail.js).
 //
 // URL options: ?event=<theme id>, ?kiosk (start straight away and return to the
-// gear check 12 s after each strip, as at the conference).
+// gear check 30 s after each strip).
 // Keys: R restart, F fullscreen, Esc back to the start screen.
 
 import { gearStatus, handInZone, missingGear } from "./gear.js";
 import { themeFromUrl } from "./themes.js";
+import { readMailCode, validEmail, canShare, sendMail } from "./mail.js";
 import { composeStrip, composeCard, loadFonts } from "./strip.js";
 import { C, header, gearRow, centerText, hotspot, bigNumber, restartButton, resultScreen, fill } from "./screen.js";
 
@@ -21,7 +24,8 @@ const HOLD_TO_ARM_S = 1.2;
 const HAND_GRACE_S = 0.4;
 const GEAR_GRACE_S = 2.5;
 const SHOT_GAP_S = 2.6;
-const RESULT_SHOW_S = 12;
+const RESULT_SHOW_S = 30; // kiosk: time to save or email the photos (12 at the conference)
+const MAIL_IDLE_S = 60; // kiosk: an abandoned email form closes after this
 const FLASH_S = 0.18;
 
 const $ = (s) => document.querySelector(s);
@@ -30,11 +34,14 @@ const ui = {
   intro: $("[data-intro]"), start: $("[data-start]"), progress: $("[data-progress]"),
   progressFill: $("[data-progress-fill]"), progressText: $("[data-progress-text]"), error: $("[data-error]"),
   result: $("[data-result]"), downloads: $("[data-downloads]"), again: $("[data-again]"),
+  email: $("[data-email]"), mail: $("[data-mail]"), mailForm: $("[data-mail-form]"), mailTo: $("[data-mail-to]"),
+  mailSend: $("[data-mail-send]"), mailCancel: $("[data-mail-cancel]"), mailNote: $("[data-mail-note]"),
 };
 const g = ui.canvas.getContext("2d");
 const params = new URLSearchParams(location.search);
 const kiosk = params.has("kiosk");
 const theme = themeFromUrl();
+const mailCode = readMailCode();
 
 const S = {
   state: "INTRO", since: 0,
@@ -44,7 +51,7 @@ const S = {
   history: [], missing: new Set(["hardhat", "vest"]), gearLostSince: null,
   handSince: null, handSeenAt: 0,
   shots: [], nextShotAt: 0, flashUntil: 0,
-  strip: null, urls: [],
+  strip: null, urls: [], files: [], session: 0, mailTouched: 0,
   restartRect: null,
   worker: null, busy: false, ep: "", frames: 0, fpsT: 0,
   manifest: null,
@@ -59,6 +66,10 @@ function goto(next) {
 }
 
 function resetSession() {
+  S.session++;
+  closeMail();
+  S.files = []; // the next guest must never see or send these
+  S.strip = null;
   S.handSince = null;
   S.gearLostSince = null;
   S.shots = [];
@@ -192,7 +203,7 @@ function frame() {
 
   if (S.state !== "RESULT") {
     g.drawImage(mirror, 0, 0);
-    if (S.state === "GEAR" || S.state === "READY" || S.state === "CAPTURE") sendFrame();
+    if (S.state === "GEAR" || S.state === "READY") sendFrame(); // once started, gear no longer matters
   }
   const allOk = S.missing.size === 0;
   const gearHolding = allOk || (S.gearLostSince != null && t - S.gearLostSince < GEAR_GRACE_S);
@@ -231,17 +242,14 @@ function frame() {
   if (S.state === "CAPTURE") {
     const n = S.shots.length;
     if (t >= S.nextShotAt) {
-      if (S.required.length && !gearHolding) goto("GEAR");
-      else {
-        const shot = document.createElement("canvas");
-        shot.width = w;
-        shot.height = h;
-        shot.getContext("2d").drawImage(mirror, 0, 0);
-        S.shots.push(shot);
-        S.flashUntil = t + FLASH_S;
-        S.nextShotAt = t + SHOT_GAP_S;
-        if (S.shots.length === 3) finish();
-      }
+      const shot = document.createElement("canvas");
+      shot.width = w;
+      shot.height = h;
+      shot.getContext("2d").drawImage(mirror, 0, 0);
+      S.shots.push(shot);
+      S.flashUntil = t + FLASH_S;
+      S.nextShotAt = t + SHOT_GAP_S;
+      if (S.shots.length === 3) finish();
     }
     if (S.state === "CAPTURE") {
       centerText(g, `SHOT ${Math.min(n + 1, 3)} OF 3`, 100, 0.9, C.white);
@@ -250,7 +258,8 @@ function frame() {
     }
   } else if (S.state === "RESULT" && S.strip) {
     resultScreen(g, S.strip, "YOUR PHOTOS ARE READY");
-    if (kiosk && t - S.since > RESULT_SHOW_S) resetSession();
+    if (ui.mail.open) { if (kiosk && !ui.mailSend.disabled && t - S.mailTouched > MAIL_IDLE_S) resetSession(); }
+    else if (kiosk && t - S.since > RESULT_SHOW_S) resetSession();
   } else if (S.state === "SAVING") {
     centerText(g, "DEVELOPING...", h / 2, 1.0);
   }
@@ -262,28 +271,93 @@ function frame() {
 
 async function finish() {
   goto("SAVING");
+  const session = S.session;
   const date = new Date();
   const shots = S.shots.slice(0, 3);
   const strip = await composeStrip(shots, theme, date);
   const cards = await Promise.all(shots.map((s, i) => composeCard(s, i + 1, theme, date)));
-  if (S.state !== "SAVING") return; // restarted meanwhile
+  if (S.session !== session) return; // restarted meanwhile
   S.urls.forEach(URL.revokeObjectURL);
   const blob = (c) => new Promise((r) => c.toBlob(r, "image/jpeg", 0.95));
   const files = [[`${theme.filePrefix}-strip.jpg`, "Strip", strip], ...cards.map((c, i) => [`${theme.filePrefix}-photo${i + 1}.jpg`, `Photo ${i + 1}`, c])];
+  const made = await Promise.all(files.map(async ([name, label, c]) => [label, new File([await blob(c)], name, { type: "image/jpeg" })]));
+  if (S.session !== session) return;
   S.urls = [];
-  ui.downloads.replaceChildren(...await Promise.all(files.map(async ([name, label, c]) => {
-    const url = URL.createObjectURL(await blob(c));
+  S.files = made.map(([, f]) => f);
+  ui.downloads.replaceChildren(...made.map(([label, f]) => {
+    const url = URL.createObjectURL(f);
     S.urls.push(url);
     const a = document.createElement("a");
     a.className = "rf-btn";
     a.href = url;
-    a.download = name;
+    a.download = f.name;
     a.textContent = label;
     return a;
-  })));
+  }));
+  ui.email.hidden = !mailCode && !canShare(S.files);
   S.strip = strip;
   goto("RESULT");
 }
+
+// --------------------------------------------------------------- email
+
+async function email() {
+  if (mailCode) {
+    ui.mailForm.hidden = false;
+    S.mailTouched = now();
+    ui.mail.showModal();
+    ui.mailTo.focus();
+    return;
+  }
+  // The share sheet: the guest picks Mail and the photos are already attached.
+  await navigator.share({ files: S.files, title: "Roboflow photo booth" }).catch((err) => {
+    if (err.name !== "AbortError") console.warn("share:", err);
+  });
+}
+
+function closeMail() {
+  if (ui.mail.open) ui.mail.close();
+  ui.mailForm.reset();
+  ui.mailNote.textContent = "";
+  ui.mailSend.disabled = false;
+  ui.mailSend.textContent = "Send";
+  S.since = now(); // kiosk: a fresh look at the result screen
+}
+
+async function submitMail(e) {
+  e.preventDefault();
+  const to = ui.mailTo.value.trim();
+  if (!validEmail(to)) {
+    ui.mailNote.textContent = "That email address doesn't look right.";
+    return ui.mailTo.focus();
+  }
+  const session = S.session;
+  ui.mailSend.disabled = true;
+  ui.mailSend.textContent = "Sending…";
+  ui.mailNote.textContent = "";
+  let error = "";
+  try {
+    await sendMail({ code: mailCode, to, event: theme.name, files: S.files });
+  } catch (err) {
+    console.error("mail:", err);
+    error = err instanceof TypeError || err.name === "TimeoutError"
+      ? "Couldn't reach the mail server. Try again, or download your photos." : err.message;
+  }
+  if (S.session !== session || !ui.mail.open) return; // moved on meanwhile
+  ui.mailSend.disabled = false;
+  ui.mailSend.textContent = "Send";
+  S.mailTouched = now();
+  if (error) { ui.mailNote.textContent = error; return; }
+  ui.mailForm.hidden = true;
+  ui.mailNote.textContent = "Sent! Check your inbox (and spam).";
+  setTimeout(() => { if (S.session === session) closeMail(); }, 4000);
+}
+
+ui.email.addEventListener("click", email);
+ui.mailForm.addEventListener("submit", submitMail);
+ui.mailCancel.addEventListener("click", closeMail);
+ui.mail.addEventListener("close", closeMail); // Esc
+ui.mailTo.addEventListener("input", () => { S.mailTouched = now(); });
 
 // --------------------------------------------------------------- start / controls
 
@@ -345,7 +419,7 @@ ui.canvas.addEventListener("click", (e) => {
   if (b && S.state !== "INTRO" && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]) resetSession();
 });
 document.addEventListener("keydown", (e) => {
-  if (e.target.closest?.("input, button, a")) return;
+  if (ui.mail.open || e.target.closest?.("input, button, a")) return;
   const k = e.key.toLowerCase();
   if (k === "r" && S.state !== "INTRO") resetSession();
   else if (k === "f") toggleFullscreen();

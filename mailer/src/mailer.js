@@ -1,0 +1,113 @@
+// Sends one booth guest their photos over SMTP. See ../README.md.
+// Kept free of Cloudflare imports so tests can pass in their own connect().
+
+const MAX_FILES = 4;
+const MAX_CHARS = 14e6; // base64, all files together
+
+const json = (status, body, origin) => new Response(JSON.stringify(body), {
+  status,
+  headers: { "Content-Type": "application/json", "Cache-Control": "no-store", Vary: "Origin", ...(origin && { "Access-Control-Allow-Origin": origin }) },
+});
+const oneLine = (s, max) => String(s ?? "").replace(/[^\x20-\x7e]/g, "").slice(0, max);
+export const validEmail = (s) => /^[^\s@<>(),;:"\\[\]]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(s) && /^[\x21-\x7e]+$/.test(s) && s.length <= 254;
+
+async function sameSecret(a, b) {
+  const h = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const [x, y] = [await h(a), await h(b)];
+  return x.reduce((d, v, i) => d | (v ^ y[i]), 0) === 0;
+}
+
+export async function handle(req, env, connect) {
+  const origin = req.headers.get("Origin");
+  const allowed = env.ALLOWED_ORIGINS.split(",").includes(origin) ? origin : null;
+  if (!allowed) return json(403, { error: "not allowed from this site" });
+  if (req.method !== "POST") return json(405, { error: "POST only" }, allowed);
+  if (env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get("CF-Connecting-IP") || "?" })).success) {
+    return json(429, { error: "Too many emails at once. Wait a minute and try again." }, allowed);
+  }
+  if (Number(req.headers.get("Content-Length") || 0) > MAX_CHARS * 1.1) return json(413, { error: "photos are too large" }, allowed);
+  let form;
+  try { form = await req.formData(); } catch { return json(400, { error: "bad request" }, allowed); }
+  if (!env.BOOTH_CODE || !(await sameSecret(String(form.get("code") ?? ""), env.BOOTH_CODE))) {
+    return json(401, { error: "This booth isn't set up for email. Please see staff." }, allowed);
+  }
+  const to = String(form.get("to") ?? "").trim();
+  if (!validEmail(to)) return json(400, { error: "That email address doesn't look right." }, allowed);
+  const names = form.getAll("name"), datas = form.getAll("data");
+  if (!datas.length || datas.length > MAX_FILES || names.length !== datas.length
+    || datas.some((d) => typeof d !== "string" || !d.startsWith("/9j/") || !/^[A-Za-z0-9+/=\r\n]+$/.test(d)) // JPEGs only
+    || datas.reduce((n, d) => n + d.length, 0) > MAX_CHARS) {
+    return json(400, { error: "bad photos" }, allowed);
+  }
+  const files = datas.map((d, i) => ({ name: oneLine(names[i], 60).replace(/[^\w.-]/g, "_"), data: d }));
+  try {
+    await smtp(connect, env, to, message(env, to, oneLine(form.get("event"), 60) || "Roboflow", files));
+  } catch (err) {
+    console.error("send failed:", String(err.message).replaceAll(to, "<guest>"));
+    return json(502, { error: "Couldn't send right now. Try again, or download your photos." }, allowed);
+  }
+  return json(200, { ok: true }, allowed);
+}
+
+export function message(env, to, event, files) {
+  const b = `booth-${crypto.randomUUID()}`;
+  return [
+    `From: Roboflow Photo Booth <${env.SMTP_USER}>`,
+    `To: <${to}>`,
+    `Subject: Your ${event} photos`,
+    `Date: ${new Date().toUTCString().replace("GMT", "+0000")}`,
+    `Message-ID: <${crypto.randomUUID()}@${env.SMTP_USER.split("@")[1]}>`,
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${b}"`,
+    "",
+    `--${b}`,
+    "Content-Type: text/plain; charset=utf-8",
+    "",
+    "Thanks for stopping by the Roboflow photo booth! Your photos are attached.",
+    "",
+    "https://roboflow.com",
+    "",
+    ...files.flatMap((f) => [
+      `--${b}`,
+      `Content-Type: image/jpeg; name="${f.name}"`,
+      "Content-Transfer-Encoding: base64",
+      `Content-Disposition: attachment; filename="${f.name}"`,
+      "",
+      f.data.replace(/\r?\n/g, "\r\n"),
+    ]),
+    `--${b}--`,
+    "",
+  ].join("\r\n");
+}
+
+/** One message over implicit TLS (port 465). */
+async function smtp(connect, env, to, msg) {
+  const sock = connect({ hostname: env.SMTP_HOST, port: Number(env.SMTP_PORT) }, { secureTransport: "on", allowHalfOpen: false });
+  const writer = sock.writable.getWriter(), reader = sock.readable.getReader();
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let buf = "";
+  const expect = async (code, step) => {
+    // a reply can span lines ("250-..."); the last one has a space after the code
+    let m;
+    while (!(m = buf.match(/^(?:\d{3}-.*\r\n)*(\d{3})(?: .*)?\r\n/))) {
+      const { done, value } = await reader.read();
+      if (done) throw new Error(`connection closed at ${step}`);
+      buf += dec.decode(value, { stream: true });
+    }
+    buf = buf.slice(m[0].length);
+    if (m[1] !== code) throw new Error(`${step}: ${m[0].trim()}`);
+  };
+  const say = async (line, code, step) => { await writer.write(enc.encode(line + "\r\n")); await expect(code, step); };
+  try {
+    await expect("220", "greeting");
+    await say("EHLO booth.roboflow.com", "250", "EHLO");
+    await say(`AUTH PLAIN ${btoa(`\0${env.SMTP_USER}\0${env.SMTP_PASSWORD.replace(/\s/g, "")}`)}`, "235", "sign-in");
+    await say(`MAIL FROM:<${env.SMTP_USER}>`, "250", "sender");
+    await say(`RCPT TO:<${to}>`, "250", "recipient");
+    await say("DATA", "354", "DATA");
+    await say(msg.replace(/^\./gm, "..") + (msg.endsWith("\r\n") ? "." : "\r\n."), "250", "message");
+    await writer.write(enc.encode("QUIT\r\n")).catch(() => {});
+  } finally {
+    await sock.close?.().catch?.(() => {});
+  }
+}

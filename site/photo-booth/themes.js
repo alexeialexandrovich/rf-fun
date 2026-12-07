@@ -15,6 +15,15 @@
 //   mark         "vis" draws the VIS circle mark; null leaves it out
 //   accent       colour of the giant letters
 //   filePrefix   start of the downloaded file names
+//
+// layout: "cobrand" swaps the VIS badge look for a "roboflow x partner" strip with
+// a colour footer. It uses header, poweredBy, boothLabel, place, site and filePrefix
+// from above, plus:
+//   partner      name set beside the roboflow logo ("" = roboflow alone)
+//   headline     big footer text (default: the partner)
+//   dates        line(s) under it; "|" separates them
+//   motif        footer artwork: "sydney" or null
+//   color        main colour (accent is the lighter one)
 
 export const THEMES = {
   "vis-2026": {
@@ -30,6 +39,21 @@ export const THEMES = {
     mark: "vis",
     accent: "rgb(208, 200, 244)",
     filePrefix: "VIS-2026",
+  },
+  "neurips-2026": {
+    layout: "cobrand",
+    name: "Roboflow x NeurIPS 2026",
+    header: "ROBOFLOW x NEURIPS PHOTO BOOTH",
+    poweredBy: "powered by Roboflow",
+    boothLabel: "PHOTO BOOTH",
+    partner: "NeurIPS",
+    place: "SYDNEY",
+    dates: "Sydney, Australia  |  6\u201312 December 2026",
+    site: "ROBOFLOW.COM",
+    motif: "sydney",
+    color: "rgb(103, 6, 206)",
+    accent: "rgb(208, 200, 244)",
+    filePrefix: "Roboflow-NeurIPS-2026",
   },
   // The default on fun.roboflow.com: the same layout without event branding.
   "roboflow": {

@@ -73,7 +73,9 @@ screen (dark "SITE SAFETY PHOTOBOOTH" bar, gear chips, HOLD HAND HERE box, big
 lavender countdown, RESTART button) and the same badge-style strip and photo
 cards, ported line for line from the conference code (`photobooth.py`,
 `branding.py`). Removed: the badge scan, attendee list and email. Guests
-download the strip and three photo cards instead. Nothing is uploaded.
+download or email the strip and three photo cards instead. A shoot that has
+started always finishes, even if gear comes off. Nothing is uploaded unless a
+guest emails their photos from a booth computer (`mailer/`).
 
 | File | |
 | --- | --- |
@@ -81,11 +83,13 @@ download the strip and three photo cards instead. Nothing is uploaded.
 | `screen.js` | the live screen (port of the OpenCV drawing) |
 | `strip.js` | strip (1200×3600) and photo cards (1200×1500) (port of `branding.py`) |
 | `gear.js` | gear check and hand-in-box logic, incl. the 1.5 s look-back vote |
+| `mail.js` | the Email photos button |
 | `booth.js` | state machine: GEAR → READY → COUNTDOWN → CAPTURE → RESULT |
 
 URL options: `?event=<theme>` (default `roboflow`, the same layout without
-event branding; `vis-2026` reproduces the conference strip exactly), `?kiosk` (starts straight away and returns to the gear check 12 s
-after each strip, as at the conference). Keys: R restart, F fullscreen, Esc
+event branding; `vis-2026` reproduces the conference strip exactly; `neurips-2026`
+is the Roboflow x NeurIPS Sydney strip), `?kiosk` (starts straight away and returns to the gear check 30 s
+after each strip). Keys: R restart, F fullscreen, Esc
 exit. Fonts: Macs render Avenir Next, Helvetica Neue and Menlo as at the event;
 other systems get look-alikes (Nunito Sans, Inter, Geist Mono). OpenCV's
 built-in font has no web version, so the live screen uses Helvetica Neue.
