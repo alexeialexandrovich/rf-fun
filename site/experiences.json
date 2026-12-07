@@ -1,0 +1,245 @@
+{
+  "version": 2,
+  "categories": [
+    {
+      "id": "game",
+      "title": "Games",
+      "blurb": "Play with your body, your hands or your photos. A vision model is the controller."
+    },
+    {
+      "id": "experience",
+      "title": "Experiences",
+      "blurb": "Things to do with friends, at events or out in the world, with a vision model along for the ride."
+    },
+    {
+      "id": "demo",
+      "title": "Demos",
+      "blurb": "Vision models at work on real data, live. Nothing to install and no camera needed."
+    }
+  ],
+  "experiences": [
+    {
+      "id": "flappy-raccoon",
+      "title": "Flappy Raccoon",
+      "category": "game",
+      "summary": "Flap your arms like wings to keep the raccoon in the air and through the pipes.",
+      "tags": [
+        "arm flaps",
+        "gesture",
+        "arcade"
+      ],
+      "href": "play/games/flappy-raccoon/",
+      "needs": [
+        "webcam"
+      ],
+      "model": "RF-DETR keypoints",
+      "by": "Roboflow",
+      "art": {
+        "poster": "play/media/flappy.jpg",
+        "video": "play/media/flappy.mp4"
+      }
+    },
+    {
+      "id": "segment-siege",
+      "title": "Segment Siege",
+      "category": "game",
+      "summary": "Snap a photo of your desk, your pet or yourself. SAM 3 turns every object it finds into destructible ground, then raccoons battle on it, online with up to 8 players.",
+      "tags": [
+        "SAM 3",
+        "multiplayer",
+        "artillery"
+      ],
+      "href": "https://segment-siege.thomas-hansen.workers.dev/",
+      "external": true,
+      "needs": [
+        "webcam or photo"
+      ],
+      "model": "SAM 3 on Roboflow Serverless",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/segment-siege.jpg"
+      }
+    },
+    {
+      "id": "paint-wtf",
+      "title": "paint.wtf: Plein Air Club",
+      "category": "game",
+      "summary": "A first-person webcam painting game overlooking San Francisco. One hand, a giant canvas, six colors and 90 seconds.",
+      "tags": [
+        "hand tracking",
+        "painting",
+        "90 seconds"
+      ],
+      "href": "https://paint-lab-nine.vercel.app/",
+      "external": true,
+      "needs": [
+        "webcam"
+      ],
+      "model": "Hand tracking",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/paint-wtf.jpg"
+      }
+    },
+    {
+      "id": "raccoon-dance",
+      "title": "Raccoon Dance",
+      "category": "game",
+      "summary": "Copy the coach like a mirror and get scored on every beat. Original songs on EASY, NORMAL or HARD.",
+      "tags": [
+        "full body",
+        "rhythm",
+        "songs"
+      ],
+      "href": "play/games/raccoon-dance/",
+      "needs": [
+        "webcam"
+      ],
+      "model": "RF-DETR keypoints",
+      "by": "Roboflow",
+      "art": {
+        "poster": "play/media/dance.jpg",
+        "video": "play/media/dance.mp4"
+      }
+    },
+    {
+      "id": "racc-100",
+      "title": "RACC-100",
+      "category": "game",
+      "summary": "Human vs. machine. Race RF-DETR to spot objects, survive, track moving targets and guess locations across four arcade challenges. No account needed.",
+      "tags": [
+        "RF-DETR",
+        "human vs AI",
+        "arcade"
+      ],
+      "href": "https://racc-100.com/",
+      "external": true,
+      "needs": [],
+      "model": "RF-DETR",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/racc-100.jpg"
+      }
+    },
+    {
+      "id": "snack-attack",
+      "title": "Snack Attack",
+      "category": "game",
+      "summary": "Your palm is a hungry raccoon. Swipe through flying snacks and dodge the trash bags.",
+      "tags": [
+        "hand tracking",
+        "swipe",
+        "arcade"
+      ],
+      "href": "play/games/snack-attack/",
+      "needs": [
+        "webcam"
+      ],
+      "model": "RF-DETR keypoints",
+      "by": "Roboflow",
+      "art": {
+        "poster": "play/media/snack.jpg",
+        "video": "play/media/snack.mp4"
+      }
+    },
+    {
+      "id": "photo-booth",
+      "title": "Safety Photo Booth",
+      "category": "experience",
+      "summary": "Put on a hard hat and a vest, raise a hand to the target, and get a three-shot photo strip. A PPE detection model checks your gear before it lets you pose.",
+      "tags": [
+        "ppe detection",
+        "photo strip",
+        "hands-free"
+      ],
+      "href": "photo-booth/",
+      "needs": [
+        "webcam"
+      ],
+      "model": "RF-DETR object detection",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/photo-booth.jpg"
+      },
+      "badge": "From VIS 2026"
+    },
+    {
+      "id": "split-the-g",
+      "title": "Split the G",
+      "category": "experience",
+      "summary": "Find a pub, pour a pint, and score how close you split the G. Track your pints and compete with friends and the wider community.",
+      "tags": [
+        "pint scoring",
+        "leaderboard",
+        "social"
+      ],
+      "href": "https://splittheg.dev/",
+      "external": true,
+      "needs": [
+        "phone camera"
+      ],
+      "model": "Computer vision scoring",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/split-the-g.jpg"
+      }
+    },
+    {
+      "id": "surf-check",
+      "title": "Surf Check",
+      "category": "demo",
+      "summary": "Should you paddle out? Watches a surf cam, counts surfers in the lineup and riders on waves, times the sets, and maps where people take off and ride.",
+      "tags": [
+        "surfer tracking",
+        "wave sets",
+        "ride maps"
+      ],
+      "href": "https://surf-check-demo-mk.vercel.app/",
+      "external": true,
+      "needs": [],
+      "model": "Custom Roboflow model",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/surf-check.jpg"
+      }
+    },
+    {
+      "id": "cows-know",
+      "title": "Cows Know",
+      "category": "demo",
+      "summary": "They say cows lie down before it rains. Live cow cams, a vision model that reads each cow's posture, and a folklore forecast scored against the National Weather Service.",
+      "tags": [
+        "live cams",
+        "posture",
+        "weather"
+      ],
+      "href": "https://cowsknow.com/",
+      "external": true,
+      "needs": [],
+      "model": "Roboflow object detection",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/cows-know.jpg"
+      }
+    },
+    {
+      "id": "universe-orb",
+      "title": "Universe Orb",
+      "category": "demo",
+      "summary": "Fly a mirrored orb through every public dataset on Roboflow Universe.",
+      "tags": [
+        "Roboflow Universe",
+        "3D",
+        "datasets"
+      ],
+      "href": "https://universe-orb.vercel.app/",
+      "external": true,
+      "needs": [],
+      "model": "Roboflow Universe",
+      "by": "Roboflow",
+      "art": {
+        "poster": "media/universe-orb.jpg"
+      }
+    }
+  ]
+}

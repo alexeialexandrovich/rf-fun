@@ -1,0 +1,45 @@
+# Build fun.roboflow.com (hub + photo booth + the Games repo under /play/) and
+# publish it to GitHub Pages. To move to fun.roboflow.com: Settings -> Pages ->
+# Custom domain, plus a CNAME DNS record at roboflow.com.
+name: Deploy fun.roboflow.com
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  repository_dispatch:
+    types: [games-updated] # the Games repo can trigger a rebuild after it deploys
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: node --test tests/*.test.mjs
+      - name: Build site
+        run: python scripts/build.py --out dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

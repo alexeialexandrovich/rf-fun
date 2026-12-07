@@ -1,0 +1,31 @@
+[
+  {
+    "name": "racc-100",
+    "url": "https://racc-100.com/",
+    "wait": 8000
+  },
+  {
+    "name": "paint-wtf",
+    "url": "https://paint-lab-nine.vercel.app/",
+    "wait": 12000
+  },
+  {
+    "name": "cows-know",
+    "url": "https://cowsknow.com/",
+    "wait": 9000,
+    "clickText": "See the herd",
+    "after": 5000
+  },
+  {
+    "name": "universe-orb",
+    "url": "https://universe-orb.vercel.app/",
+    "wait": 15000
+  },
+  {
+    "name": "surf-check",
+    "url": "https://surf-check-demo-mk.vercel.app/",
+    "wait": 10000,
+    "eval": "(async () => { const v = document.querySelector('video'); if (!v) return 'no video'; v.muted = true; v.currentTime = 150; await v.play().catch(() => {}); return v.currentTime; })()",
+    "after": 12000
+  }
+]

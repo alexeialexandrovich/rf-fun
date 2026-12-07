@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Roboflow Fun</title>
+  <meta name="description" content="Games, demos and interactive computer-vision experiences built by Roboflow engineers. Point a camera and see what vision AI can do.">
+  <meta name="theme-color" content="#161026">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Roboflow Fun">
+  <meta property="og:title" content="Roboflow Fun: computer vision you can play with">
+  <meta property="og:description" content="Games, demos and interactive computer-vision experiences built by Roboflow engineers.">
+  <meta property="og:url" content="https://alexeialexandrovich.github.io/rf-fun/">
+  <meta property="og:image" content="https://alexeialexandrovich.github.io/rf-fun/play/media/hero.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.1.0/latin-300.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.1.0/latin-400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.1.0/latin-500.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.1.0/latin-400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.1.0/latin-500.css">
+  <link rel="stylesheet" href="hub.css">
+
+  <!-- three.js for the keypoint hero, which is the Games landing's own
+       play/landing/hero.js (the Raccoon Dance choreography). -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="hub.js"></script>
+</head>
+<body>
+  <a class="skip" href="#experiences">Skip to experiences</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <a class="wordmark" href="./" aria-label="Roboflow Fun, home">
+        <img src="assets/roboflow-logo-white.svg" alt="Roboflow" width="104" height="19">
+        <span class="wordmark-fun">Fun</span>
+      </a>
+      <nav class="top-nav" aria-label="Main">
+        <a href="#experiences">Experiences</a>
+        <a href="#how">How it works</a>
+        <a class="hide-sm" href="https://roboflow.com" target="_blank" rel="noopener">roboflow.com<span class="ext" aria-hidden="true">↗</span></a>
+        <a class="btn btn-ghost btn-sm" href="https://app.roboflow.com" target="_blank" rel="noopener">Build your own</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero" class="hero" aria-labelledby="hero-title">
+      <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-video" data-hero-video></div>
+      <div class="hero-scan" aria-hidden="true"></div>
+      <div class="hero-label" data-hero-label aria-hidden="true"><span>person</span> <span data-score>0.98</span></div>
+
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Interactive computer vision</p>
+          <h1 id="hero-title">Roboflow <span class="accent">Fun</span></h1>
+          <p class="lede">Games, demos and experiences built by Roboflow engineers. Point a camera, move your body,
+            snap a photo, and see what vision AI can do.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#experiences">Start playing<span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn btn-ghost" href="https://app.roboflow.com" target="_blank" rel="noopener">Build your own</a>
+          </div>
+          <dl class="hero-stats" data-stats>
+            <div><dt>Games</dt><dd data-stat="game">6</dd></div>
+            <div><dt>Experiences</dt><dd data-stat="experience">2</dd></div>
+            <div><dt>Demos</dt><dd data-stat="demo">2</dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <div class="hero-hud" aria-hidden="true">
+        <p><span class="k">Track</span> <span data-hud-song>Neon Nights · 120 BPM</span></p>
+        <p><span class="k">Move</span> <span data-hud-move>Groove</span></p>
+        <p><span class="k">Beat</span> <span data-hud-beat>000</span></p>
+      </div>
+      <p class="sr-only">Background animation: a glowing 17-point body skeleton dances the Raccoon Dance choreography inside a detection box labelled "person".</p>
+    </section>
+
+    <section id="experiences" class="experiences" aria-labelledby="experiences-title">
+      <div class="wrap section-head">
+        <div>
+          <p class="eyebrow"><span class="idx">[01]</span> Experiences</p>
+          <h2 id="experiences-title">Pick something to try</h2>
+        </div>
+        <div class="filters" role="group" aria-label="Filter experiences" data-filters></div>
+      </div>
+      <p class="sr-only" role="status" aria-live="polite" data-status></p>
+      <div class="wrap" data-catalog>
+        <noscript>
+          <ul class="noscript-list">
+            <li><a href="photo-booth/">Safety Photo Booth</a></li>
+            <li><a href="play/games/snack-attack/">Snack Attack</a></li>
+            <li><a href="play/games/flappy-raccoon/">Flappy Raccoon</a></li>
+            <li><a href="play/games/raccoon-dance/">Raccoon Dance</a></li>
+            <li><a href="https://segment-siege.thomas-hansen.workers.dev/">Segment Siege</a></li>
+            <li><a href="https://surf-check-demo-mk.vercel.app/">Surf Check</a></li>
+            <li><a href="https://cowsknow.com/">Cows Know</a></li>
+            <li><a href="https://splittheg.dev/">Split the G</a></li>
+            <li><a href="https://racc-100.com/">RACC-100</a></li>
+            <li><a href="https://paint-lab-nine.vercel.app/">paint.wtf: Plein Air Club</a></li>
+            <li><a href="https://universe-orb.vercel.app/">Universe Orb</a></li>
+          </ul>
+        </noscript>
+      </div>
+    </section>
+
+    <section id="how" class="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <p class="eyebrow"><span class="idx">[02]</span> How it works</p>
+        <h2 id="how-title">Real models, running live</h2>
+        <ol class="how-grid">
+          <li>
+            <span class="how-k">01 / Model</span>
+            <h3>Trained on Roboflow</h3>
+            <p>Every experience runs a real vision model: RF-DETR for detection and keypoints, SAM 3 for segmentation, and custom models trained on Roboflow.</p>
+          </li>
+          <li>
+            <span class="how-k">02 / Device</span>
+            <h3>In your browser</h3>
+            <p>Most experiences download the model once and run it on your GPU with WebGPU. Camera frames stay on your device.</p>
+          </li>
+          <li>
+            <span class="how-k">03 / Build</span>
+            <h3>Make your own</h3>
+            <p>Label data, train a model and deploy it in the browser or on Roboflow Serverless. Everything here started that way.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <a class="wordmark" href="./"><img src="assets/roboflow-logo-white.svg" alt="Roboflow" width="88" height="16"><span class="wordmark-fun">Fun</span></a>
+      <p>Built by Roboflow engineers. Some experiences open on their own sites.</p>
+      <nav aria-label="Footer">
+        <a href="https://roboflow.com" target="_blank" rel="noopener">Roboflow</a>
+        <a href="https://roboflow.com/privacy" target="_blank" rel="noopener">Privacy</a>
+        <a href="https://github.com/roboflow" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

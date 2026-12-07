@@ -1,0 +1,52 @@
+{
+  "name": "ppe384_fp32.onnx",
+  "model": "ppe-compliance-m8dqs-z8dcg/2",
+  "architecture": "rfdetr-nano",
+  "resolution": 384,
+  "bytes": 107656016,
+  "sha256": "34447a9c3098ab64b49df0d42c299c426d68ce4caf38faa933b8f0d8c8453709",
+  "parts": [
+    "ppe384_fp32.onnx.part0",
+    "ppe384_fp32.onnx.part1"
+  ],
+  "classes": [
+    "boots",
+    "face_mask",
+    "face_nomask",
+    "glasses",
+    "hand_glove",
+    "hand_noglove",
+    "head_helmet",
+    "head_nohelmet",
+    "person",
+    "shoes",
+    "vest"
+  ],
+  "label_offset": 1,
+  "confidence": {
+    "default": 0.43,
+    "boots": 0.4,
+    "face_mask": 0.45,
+    "face_nomask": 0.45,
+    "glasses": 0.37,
+    "hand_glove": 0.49,
+    "hand_noglove": 0.41,
+    "head_helmet": 0.48,
+    "head_nohelmet": 0.51,
+    "person": 0.33,
+    "shoes": 0.44,
+    "vest": 0.42
+  },
+  "normalize": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  }
+}

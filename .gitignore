@@ -1,0 +1,9 @@
+dist/
+.DS_Store
+__pycache__/
+*.bak-motion
+.claude/
+# Internal notes and unsent messages: never in the public repo
+drafts/
+OUTREACH.md
+unpublished/

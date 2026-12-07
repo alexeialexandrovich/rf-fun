@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Safety Photo Booth</title>
+  <meta name="description" content="Gear up in a hard hat and vest, raise a hand, and get a three-shot photo strip. A Roboflow PPE detection model checks your gear, running on your device.">
+  <meta name="theme-color" content="#161026">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <!-- crossorigin: the page may be cross-origin isolated (COEP), see coi-sw.js.
+       Nunito Sans and Inter stand in for Avenir Next and Helvetica Neue on
+       systems without them (Macs use the originals, as at the conference). -->
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.1.0/latin-300.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5.1.0/latin-400.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.1.0/latin-400.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5.1.0/latin-500.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito-sans@5.1.0/latin-800.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/latin-400.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/latin-500.css">
+  <link rel="stylesheet" crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/latin-600.css">
+  <link rel="stylesheet" href="booth.css">
+  <script>
+    // Cross-origin isolation via service worker (see coi-sw.js), so the CPU
+    // fallback can use several threads. Reload once when it takes control.
+    (function () {
+      if (window.crossOriginIsolated || !window.isSecureContext || !("serviceWorker" in navigator)) return;
+      navigator.serviceWorker.register("coi-sw.js").then(function (reg) {
+        if (navigator.serviceWorker.controller) return;
+        var reload = function () {
+          if (sessionStorage.getItem("coi-reloaded")) return;
+          sessionStorage.setItem("coi-reloaded", "1");
+          location.reload();
+        };
+        if (reg.active) reload();
+        navigator.serviceWorker.addEventListener("controllerchange", reload);
+      }).catch(function (e) { console.warn("coi service worker:", e); });
+    })();
+  </script>
+  <script type="module" src="booth.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="home" href="../" aria-label="Back to Roboflow Fun">
+      <span aria-hidden="true">←</span>
+      <img src="../assets/roboflow-logo-white.svg" alt="" width="88" height="16">
+      <span class="fun">Fun</span>
+    </a>
+    <p class="title">Safety Photo Booth</p>
+    <p class="keys" aria-hidden="true">R restart · F fullscreen · Esc exit</p>
+    <p class="perf" data-perf aria-hidden="true"></p>
+  </header>
+
+  <main class="stage" data-stage>
+    <video data-video playsinline muted></video>
+    <canvas data-canvas aria-label="Photo booth camera view"></canvas>
+
+    <section class="panel intro" data-intro aria-labelledby="intro-title">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>Roboflow · PPE detection</p>
+      <h1 id="intro-title">Safety Photo Booth</h1>
+      <ol class="steps">
+        <li><b>01</b> Put on a hard hat and a high-vis vest.</li>
+        <li><b>02</b> Hold a hand up in the corner box to start.</li>
+        <li><b>03</b> Strike three poses. Download your strip.</li>
+      </ol>
+      <fieldset class="opts">
+        <legend>Gear check</legend>
+        <label><input type="radio" name="gear" value="hardhat,vest" checked> Hard hat + vest</label>
+        <label><input type="radio" name="gear" value="hardhat"> Hard hat only</label>
+        <label><input type="radio" name="gear" value=""> No gear check</label>
+      </fieldset>
+      <fieldset class="opts">
+        <legend>Countdown</legend>
+        <label><input type="radio" name="countdown" value="3" checked> 3 s</label>
+        <label><input type="radio" name="countdown" value="5"> 5 s</label>
+        <label><input type="radio" name="countdown" value="10"> 10 s</label>
+      </fieldset>
+      <button class="btn btn-primary" type="button" data-start>Start camera<span aria-hidden="true">→</span></button>
+      <div class="progress" data-progress hidden>
+        <div class="progress-bar"><i data-progress-fill></i></div>
+        <p data-progress-text>Loading the model…</p>
+      </div>
+      <p class="fine">The model runs on your device. Nothing you film is uploaded or saved anywhere but your own downloads.</p>
+      <p class="error" data-error role="alert" hidden></p>
+    </section>
+
+    <div class="result-actions" data-result hidden>
+      <div class="downloads" data-downloads></div>
+      <button class="rf-btn" type="button" data-again>Go again</button>
+    </div>
+  </main>
+</body>
+</html>
